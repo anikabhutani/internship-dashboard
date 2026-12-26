@@ -1,0 +1,6 @@
+# Never commit real application data
+*.csv
+*.tsv
+*.xlsx
+.env
+.DS_Store

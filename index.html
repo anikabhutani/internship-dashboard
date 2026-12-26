@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+// CONFIG: your Google OAuth client ID (safe to publish; see README). Empty = sample data only.
+const GOOGLE_CLIENT_ID = "297000685485-i8l5q58grc5l7ld8uk0fkp87gqnk9u92.apps.googleusercontent.com";
+const SHEET_TAB = "applications";
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Internship applications</title>
+<style>
+:root{
+  --bg:#0e1014; --card:#171a20; --line:#282d36; --field:#1e222a;
+  --ink:#eceff4; --ink2:#a9b0bc; --accent:#5b9bf3;
+  --offer:#b3d2ff; --interview:#5b9bf3; --oa:#2f65b3; --skipped:#d9dce2; --none:#8a919d; --rejected:#4c535f;
+  --instinct:#5b9bf3; --me:#cdd2da; --unmarked:#4c535f;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:24px 20px 56px}
+h1{font-size:22px;font-weight:650;letter-spacing:-.01em;margin:0}
+h2{font-size:15px;font-weight:600;margin:0}
+p{margin:0}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.muted{color:var(--ink2);font-size:13px}
+header{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between}
+.link{background:none;border:0;padding:6px 0;color:var(--ink2);font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.link:hover{color:var(--ink)}
+.actions{display:flex;gap:18px}
+#sheetForm .filters{margin-top:8px;justify-content:flex-start}
+#sheetForm input{flex:1;width:auto!important}
+#sheetForm button{flex:none;width:auto!important;cursor:pointer}
+.notice{margin-top:14px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink2);font-size:14px}
+.notice.error{border-color:var(--accent);color:var(--ink)}
+.notice ul{margin:4px 0 0;padding-left:18px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0 14px}
+.tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
+.tabs button{border:0;background:none;color:var(--ink2);padding:8px 16px;border-radius:7px;cursor:pointer;min-height:38px}
+.flow button{white-space:nowrap}
+.flow{width:max-content!important;margin-top:12px;font-size:14px;background:var(--field)}
+.tabs button[aria-pressed=true],.tabs button[aria-selected=true]{background:var(--line);color:var(--ink);font-weight:600}
+.who{display:flex;align-items:center;gap:9px;font-size:14px;color:var(--ink2)}
+.who button{padding:8px 13px}
+.filters{display:flex;gap:10px;flex:1;justify-content:flex-end;min-width:0}
+.filters>*{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:0 12px;height:44px;min-width:0;font-size:16px}
+.filters select{width:180px}
+.filters input{width:190px}
+.filters input::placeholder{color:var(--ink2)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.wide{grid-column:1/-1}
+.card h2+.muted{margin-top:2px}
+.tiles{display:grid;gap:14px;grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:14px}
+.tile{padding:15px 16px}
+.tile .label{font-size:13px;color:var(--ink2)}
+.tile .value{font-size:30px;font-weight:650;line-height:1.2;letter-spacing:-.02em;margin:3px 0}
+.funnel{display:grid;gap:14px;margin-top:18px}
+.frow{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px}
+.frow b{font-weight:600}
+.track{height:18px}
+.fill{height:100%;background:var(--accent);border-radius:0 4px 4px 0}
+.legend{display:flex;flex-wrap:wrap;gap:5px 14px;margin:12px 0 14px;font-size:13px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.month{display:grid;grid-template-columns:66px 1fr 30px;gap:10px;align-items:center;min-height:32px;font-size:13px}
+.month .n{text-align:right;font-variant-numeric:tabular-nums}
+.stack{display:flex;gap:2px;height:20px}
+.stack>div{min-width:3px}
+.stack>div:last-child{border-radius:0 4px 4px 0}
+svg{display:block;width:100%;margin-top:14px}
+svg text{fill:var(--ink2);font-size:12px}
+svg text.strong{fill:var(--ink);font-weight:600}
+#sankey text{paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round;fill:var(--ink)}
+#sankey path{transition:opacity .12s}
+#sankey path:hover{opacity:.8}
+details{margin-top:14px;font-size:13px}
+summary{color:var(--ink2);cursor:pointer;padding:5px 0;width:max-content}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-weight:500;color:var(--ink2);font-size:13px;text-align:left}
+th,td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+tr:last-child td{border-bottom:0}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.cmp{margin-top:12px;table-layout:fixed}
+.cmp th[scope=col]{color:var(--ink);font-weight:600}
+.cmp th .muted{font-weight:400}
+.cmp b{font-weight:600}
+.cmp tr:last-child th[scope=row]{border-bottom:0}
+.small th,.small td{padding:6px 12px 6px 0;font-size:13px;white-space:nowrap}
+#recent{margin-top:10px}
+#recent td.date{white-space:nowrap;font-variant-numeric:tabular-nums}
+#recent a{color:var(--ink);text-decoration-color:var(--accent);text-underline-offset:3px}
+.stage{white-space:nowrap}
+.stage i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+.stage+.muted{padding-left:16px}
+.empty{color:var(--ink2);padding:18px 0 4px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#2b313b;color:var(--ink);padding:7px 10px;border-radius:8px;font-size:13px;max-width:240px;white-space:pre-line;box-shadow:0 4px 16px #0008}
+@media(max-width:760px){
+  main{padding:16px 12px 40px}
+  .bar>.tabs,.filters,.who{width:100%;flex:none}
+  .who .tabs{flex:1}
+  .tabs button{flex:1}
+  .flow button{flex:none}
+  .filters>*{flex:1;width:0!important}
+  .grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+  .tile:first-child{grid-column:1/-1}
+  .card{padding:15px 14px}
+  #recent thead{display:none}
+  #recent tr{display:grid;grid-template-columns:1fr auto;gap:1px 12px;padding:11px 0;border-bottom:1px solid var(--line)}
+  #recent tr:last-child{border:0}
+  #recent td{border:0;padding:0}
+  #recent .company{order:1;font-weight:600}
+  #recent .st{order:2;text-align:right}
+  #recent .position{order:3;color:var(--ink2);font-size:13px}
+  #recent .date{order:4;text-align:right;color:var(--ink2);font-size:13px}
+  #recent .referral{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Internship applications</h1><p class="muted" id="source">Loading</p></div>
+    <div class="actions"><button class="link" id="signin" hidden>Owner sign-in</button><button class="link" id="signout" hidden>Sign out</button><button class="link" id="open">Open a CSV file</button></div>
+    <input type="file" id="file" accept=".csv,text/csv" hidden>
+  </header>
+  <form id="sheetForm" class="notice" hidden>
+    <label for="sheetLink">Paste your Google Sheet link. It is remembered in this browser only.</label>
+    <div class="filters"><input id="sheetLink" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." autocomplete="off" required><button>Continue</button></div>
+  </form>
+  <div id="notices" aria-live="polite"></div>
+  <div id="app" hidden>
+    <div class="bar">
+      <div class="tabs" role="tablist" aria-label="View">
+        <button role="tab" id="tab-overview" aria-controls="overview">Overview</button>
+        <button role="tab" id="tab-progress" aria-controls="progress">Progress</button>
+      </div>
+      <div class="who" id="who" role="group" aria-label="Applied by Instinct"><span>Instinct</span><div class="tabs"><button data-by="">All</button><button data-by="instinct">Yes</button><button data-by="me">No</button></div></div>
+      <div class="filters">
+        <select id="company" aria-label="Filter by company"></select>
+        <input id="search" type="search" placeholder="Search" aria-label="Search company, role or stage" autocomplete="off">
+      </div>
+    </div>
+    <div id="overview" role="tabpanel" aria-labelledby="tab-overview">
+      <div class="tiles" id="tiles"></div>
+      <div class="grid">
+        <section class="card"><h2>Applied to offer</h2><p class="muted">Share of all applications, then share of the stage before</p><div class="funnel" id="funnel"></div></section>
+        <section class="card"><h2>Outcomes by month applied</h2><div id="months"></div></section>
+        <section class="card wide" id="compareCard"><h2>Instinct and you</h2><p class="muted" id="compareNote"></p><div id="compare"></div></section>
+        <section class="card wide"><h2>Applications per week</h2><p class="muted">Weeks start on Monday</p><div id="weeks"></div></section>
+        <section class="card wide"><h2>Most recent applications</h2><p class="muted" id="recentNote"></p><div id="recent"></div></section>
+      </div>
+    </div>
+    <div id="progress" role="tabpanel" aria-labelledby="tab-progress" hidden>
+      <section class="card"><h2>Where every application went</h2><p class="muted" id="flowNote"></p><div class="tabs flow" role="group" aria-label="Applications to include"><button id="flow-all">All</button><button id="flow-moved">Moved forward</button></div><div id="sankey"></div></section>
+    </div>
+  </div>
+</main>
+<div id="tip" hidden></div>
+
+<script>
+"use strict";
+/* ---------- Sample data: invented companies and results, same columns as the real sheet ---------- */
+function sampleRows(){
+  let seed = 7;
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd()*a.length)];
+  const names = "Northwind Labs,Harbor Analytics,Fernway,Cobalt Systems,Juniper & Co,Lumen Robotics,Tidewater,Marlow Health,Atlas Freight,Brightleaf,Quarry,Orchard AI,Vantage Maps,Sable Studio,Pinecrest,Kestrel,Redwood Grid,Osprey Air,Clearwater,Granite Compute,Willow Bank,Meridian,Summit Cloud,Lattice Bio,Ironwood,Beacon,Copperline,Foxglove,Halcyon,Larkspur,Mosaic Pay,Nimbus Works,Riverbend,Stonepath,Tern Mobility,Umber Foods".split(",");
+  const roles = ["Software Engineering Intern","Data Science Intern","Machine Learning Intern","Backend Intern","Frontend Intern","Data Engineering Intern","Product Engineering Intern","Security Intern"];
+  const rows = [["Company","Position","Link","Referral","Date Applied","OA","Interview","Offer","Instinct Applied"]];
+  for (let i = 0; i < 180; i++){
+    const day = Math.floor(130 * Math.pow(rnd(), .8)), d = new Date(2026, 7, 3 + day), x = rnd();
+    const [oa, interview, offer] = x < .55 ? ["","",""] : x < .8 ? ["No","",""] : x < .84 ? ["Done","",""] : x < .88 ? ["Done","No",""] : x < .92 ? ["Skipped","N/A",""]
+      : x < .945 ? ["Done","Round 1",""] : x < .965 ? ["Done","Round 2","No"] : x < .98 ? ["Done","Round 1 (Skipped)","N/A"] : ["Done","Final Round","Yes"];
+    rows.push([pick(names), pick(roles), "", rnd() < .08 ? "Yes" : "No", fmt(d), oa, interview, offer, day > 60 && rnd() < .7 ? "Yes" : "No"]);
+  }
+  return rows;
+}
+
+/* ---------- Reading the sheet ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+function parseCSV(text){
+  const rows = []; let row = [], cell = "", quoted = false;
+  text = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (quoted){
+      if (c !== '"') cell += c;
+      else if (text[i+1] === '"'){ cell += '"'; i++; }
+      else quoted = false;
+    } else if (c === '"') quoted = true;
+    else if (c === ","){ row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r"){
+      if (c === "\r" && text[i+1] === "\n") i++;
+      row.push(cell); rows.push(row); row = []; cell = "";
+    } else cell += c;
+  }
+  if (cell || row.length){ row.push(cell); rows.push(row); }
+  return rows.map(r => r.map(v => v.trim()));
+}
+
+// Dates are month/day/year. Returns null for anything unreadable or implausible.
+function parseDate(s){
+  let d;
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})$/.exec(s);
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+  if (m){
+    const y = +m[3] < 100 ? 2000 + +m[3] : +m[3];
+    d = new Date(y, m[1]-1, +m[2]);
+    if (d.getMonth() !== m[1]-1) return null;
+  } else if (iso){
+    d = new Date(+iso[1], iso[2]-1, +iso[3]);
+    if (d.getMonth() !== iso[2]-1) return null;
+  } else if (/^\d{5}$/.test(s)) d = new Date(1899, 11, 30 + +s); // unformatted Sheets date
+  else return null;
+  const y = d.getFullYear();
+  return y < 2015 || y > new Date().getFullYear() + 1 ? null : d;
+}
+
+/* One OA / Interview / Offer cell becomes: "" nothing yet, "yes" reached, "skip" reached but I
+   chose not to do it, "no" turned down. "Round 2", "Final Round" etc. count as reached.
+   RRO (recruiter reached out) had no OA; anything that reached an interview counts as past the OA stage. */
+const NEGATIVE = /^(no|n|rejected|reject|rejection|denied)$/i;
+const POSITIVE = /^(yes|y|received|done|completed|complete|submitted|passed|scheduled|invited|in progress|pending|accepted)$|round/i;
+const BLANK = /^(|-|n\/a|na|none|rro)$/i;
+
+function findColumns(header){
+  const h = header.map(v => v.toLowerCase().replace(/[^a-z]+/g, " ").trim());
+  const find = test => h.findIndex(test);
+  return {
+    company: find(v => /^company/.test(v)),
+    position: find(v => /position|role|title/.test(v)),
+    link: find(v => /link|url/.test(v)),
+    referral: find(v => /referr?al|referred/.test(v)),
+    applied: find(v => /appli|apply/.test(v) && !/^link/.test(v)),
+    oa: find(v => /^oa\b|assessment/.test(v)),
+    interview: find(v => /^interview/.test(v)),
+    offer: find(v => /^offer/.test(v)),
+    instinct: find(v => /instinct/.test(v))
+  };
+}
+
+function readRows(grid){
+  const warnings = [];
+  const top = grid.findIndex(r => r.some(v => /^company/i.test(v)));
+  if (top < 0) throw new Error("There is no Company column in this data. Check that this is the tab that holds your tracker.");
+  const col = findColumns(grid[top]);
+  const missing = Object.entries({"Date Applied":col.applied, OA:col.oa, Interview:col.interview, Offer:col.offer}).filter(e => e[1] < 0).map(e => e[0]);
+  if (missing.length) throw new Error(`Missing column: ${missing.join(", ")}. Columns found: ${grid[top].filter(Boolean).join(", ")}.`);
+
+  const rows = [], unknown = new Set(); let badDates = 0, labels = 0, unmarked = 0;
+  const names = new Map(); // different capitalization is still one company
+  const classify = v => {
+    if (BLANK.test(v)) return "";
+    if (/skipped/i.test(v)) return "skip";
+    if (NEGATIVE.test(v)) return "no";
+    if (POSITIVE.test(v)) return "yes";
+    unknown.add(v); return "";
+  };
+  for (const r of grid.slice(top + 1)){
+    const get = k => col[k] < 0 ? "" : r[col[k]] || "";
+    const filled = r.filter(Boolean).length;
+    if (!filled) continue;
+    if (filled === 1 || !(get("company") || get("position"))){ labels++; continue; } // group headings
+    const marks = ["oa","interview","offer"].map(k => classify(get(k)));
+    const [gotOa, interview, offer] = marks.map(m => m === "yes" || m === "skip");
+    const oa = gotOa || interview || offer;           // no OA needed (RRO) still counts as past the OA stage
+    const applied = parseDate(get("applied"));
+    if (!applied) badDates++;
+
+    // Furthest stage reached decides the status; skipping it, or a later "No", ends the application.
+    const at = offer ? 2 : interview ? 1 : oa ? 0 : -1;
+    const quit = marks[at] === "skip";                // a skipped interview still counts as Interview
+    const status = quit ? (at ? "interview" : "skipped") : marks.slice(at + 1).includes("no") ? "rejected" : ["none","oa","interview","offer"][at + 1];
+    const round = get("interview").replace(/\s*\(.*\)/, "").toLowerCase();
+    const label = {rejected:"Rejected", skipped:"Skipped OA", none:"No response", oa:"OA done", interview:"Interview", offer:"Offer"}[status];
+    const detail = status === "interview" ? (quit ? "skipped " : "") + round : status === "skipped" ? "" : status === "rejected" ? ["", "after OA", "after " + round][at + 1] : "";
+    const raw = get("company") || "Unnamed", key = raw.toLowerCase();
+    if (!names.has(key)) names.set(key, raw);
+    const by = col.instinct < 0 ? "" : /^y/i.test(get("instinct")) ? "instinct" : /^no?$/i.test(get("instinct")) ? "me" : "unmarked";
+    if (by === "unmarked") unmarked++;
+    rows.push({by, company:names.get(key), position:get("position"), link:get("link"), referral:get("referral"),
+      applied, oa, interview, offer, quit, status, at, label, detail,
+      text:[raw,get("position"),label,detail,get("oa"),get("interview")].join(" ").toLowerCase()});
+  }
+  if (!rows.length) throw new Error("The columns look right, but there are no application rows under them.");
+  if (badDates) warnings.push(`${plural(badDates,"row")} with a missing or unreadable applied date. Counted in the totals, left out of the week and month charts.`);
+  if (unknown.size) warnings.push(`Values I did not recognize, treated as blank: ${[...unknown].slice(0,6).join(", ")}${unknown.size > 6 ? " and more" : ""}.`);
+  if (unmarked) warnings.push(`${plural(unmarked,"row")} with no Yes or No under Instinct Applied: ${[...new Set(rows.filter(r => r.by === "unmarked").map(r => r.company))].slice(0,3).join(", ")}. Counted only when the Instinct filter is on All.`);
+  if (labels) warnings.push(`Skipped ${plural(labels,"row")} that looked like a group heading or had no company or position.`);
+  return {rows, warnings};
+}
+
+/* ---------- Small helpers ---------- */
+const fmt = d => `${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()}`;
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const pct = (n, d) => { const v = d ? 100*n/d : 0; return (v > 0 && v < 10 ? Math.max(v, .1).toFixed(1).replace(/\.0$/, "") : Math.round(v)) + "%"; };
+const weekOf = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay()+6)%7);
+const STATUS = [["offer","Offer"],["interview","Interview"],["oa","OA"],["skipped","Skipped OA"],["none","No response"],["rejected","Rejected"]];
+const smallTable = (head, body) => `<details><summary>View as table</summary><div class="scroll"><table class="small"><thead><tr>${head.map((h,i)=>`<th${i?' class="num"':''}>${esc(h)}</th>`).join("")}</tr></thead><tbody>${body.map(r=>`<tr>${r.map((v,i)=>`<td${i?' class="num"':''}>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`;
+// Keeps "View as table" open when a filter or resize redraws the chart.
+function draw(id, html){
+  const el = $(id), open = el.querySelector("details")?.open;
+  el.innerHTML = html;
+  if (open && el.querySelector("details")) el.querySelector("details").open = true;
+}
+
+/* ---------- Views ---------- */
+let all = [], tab = "overview", by = "";
+
+function visible(anyone){
+  const c = $("company").value, words = $("search").value.toLowerCase().split(/\s+/).filter(Boolean);
+  return all.filter(r => (anyone || !by || r.by === by) && (!c || r.company === c) && words.every(w => r.text.includes(w)));
+}
+
+function render(){
+  const rows = visible();
+  $("overview").hidden = tab !== "overview";
+  $("progress").hidden = tab !== "progress";
+  for (const t of ["overview","progress"]){
+    $("tab-"+t).setAttribute("aria-selected", t === tab);
+    $("tab-"+t).tabIndex = t === tab ? 0 : -1;
+  }
+  $("who").hidden = !all.some(r => r.by);
+  for (const b of document.querySelectorAll("#who button")) b.setAttribute("aria-pressed", b.dataset.by === by);
+  if (tab === "progress") return renderSankey(rows);
+  renderTiles(rows); renderMonths(rows); renderCompare(visible(true)); renderWeeks(rows); renderRecent(rows);
+}
+
+function renderTiles(rows){
+  const n = rows.length, count = k => rows.filter(r => r[k]).length;
+  const oa = count("oa"), iv = count("interview"), of = count("offer"), resp = rows.filter(r => r.status !== "none").length;
+  const direct = rows.filter(r => r.status === "rejected" && r.at < 0).length, viaOa = rows.filter(r => r.oa && r.interview).length, won = rows.filter(r => r.interview && r.offer).length;
+  const tiles = [
+    ["Total applications", n, n === all.length ? "in your tracker" : `of ${all.length}, filtered`],
+    ["Response rate", pct(resp,n), `${resp} heard back, ${direct} of them a straight rejection`],
+    ["OA rate", pct(oa,n), `${oa} reached this stage, ${rows.filter(r => r.oa && r.status === "skipped" && !r.interview).length} skipped by you`],
+    ["Interview rate", pct(iv,n), `${plural(iv,"application")} reached one`],
+    ["Offer rate", pct(of,n), plural(of,"offer")]
+  ];
+  $("tiles").innerHTML = tiles.map(t => `<div class="card tile"><div class="label">${t[0]}</div><div class="value">${t[1]}</div><div class="muted">${t[2]}</div></div>`).join("");
+
+  const skipped = rows.filter(r => !r.oa && (r.interview || r.offer)).length;
+  $("funnel").innerHTML = [["Applied",n,""],["OA",oa,""],["Interview",iv,oa ? `, ${pct(viaOa,oa)} of OAs` : ""],["Offer",of,iv ? `, ${pct(won,iv)} of interviews` : ""]].map(([l,v,step]) =>
+    `<div data-tip="${l}: ${v} of ${n} applications"><div class="frow"><span>${l}</span><span><b>${v}</b> <span class="muted">${pct(v,n)}${step}</span></span></div><div class="track"><div class="fill" style="width:${n?100*v/n:0}%;min-width:${v?3:0}px"></div></div></div>`).join("")
+    + (skipped ? `<p class="muted">${plural(skipped,"application")} reached an interview without an OA.</p>` : "");
+}
+
+function renderMonths(rows){
+  const dated = rows.filter(r => r.applied);
+  if (!dated.length) return draw("months", '<p class="empty">No dated applications match.</p>');
+  const by = new Map();
+  for (const r of dated){
+    const k = r.applied.getFullYear()*12 + r.applied.getMonth();
+    if (!by.has(k)) by.set(k, {offer:0,interview:0,oa:0,skipped:0,none:0,rejected:0,total:0});
+    by.get(k)[r.status]++; by.get(k).total++;
+  }
+  const keys = [...by.keys()].sort((a,b)=>a-b), max = Math.max(...keys.map(k => by.get(k).total));
+  const name = k => `${MON[k%12]} ${Math.floor(k/12)}`;
+  draw("months", `<div class="legend">${STATUS.map(([k,l])=>`<span><i style="background:var(--${k})"></i>${l}</span>`).join("")}</div>`
+    + keys.map(k => { const m = by.get(k);
+      return `<div class="month"><span>${name(k)}</span><div class="stack" style="width:${100*m.total/max}%">${STATUS.filter(([s])=>m[s]).map(([s,l])=>`<div style="flex:${m[s]};background:var(--${s})" data-tip="${name(k)}\n${l}: ${m[s]} of ${m.total}"></div>`).join("")}</div><span class="n">${m.total}</span></div>`; }).join("")
+    + smallTable(["Month",...STATUS.map(s=>s[1]),"Total"], keys.map(k => [name(k),...STATUS.map(s=>by.get(k)[s[0]]),by.get(k).total])));
+}
+
+/* Older applications have had longer to get an answer, so Instinct is compared with what
+   you sent over the same dates; your earlier applications get their own column. */
+function renderCompare(rows){
+  const bot = rows.filter(r => r.by === "instinct"), me = rows.filter(r => r.by === "me");
+  const start = Math.min(...all.filter(r => r.by === "instinct" && r.applied).map(r => +r.applied));
+  $("compareCard").hidden = !isFinite(start) || !(bot.length + me.length);
+  if ($("compareCard").hidden) return;
+  const since = me.filter(r => r.applied && r.applied >= start), before = me.filter(r => r.applied && r.applied < start), day = fmt(new Date(start));
+  const cols = [["Instinct","since " + day,bot],["You","since " + day,since],["You","before " + day,before]];
+  const cell = (set, test) => { const n = set.filter(test).length; return set.length ? `<b>${pct(n,set.length)}</b> <span class="muted">${n}</span>` : '<span class="muted">none</span>'; };
+  const names = set => new Set(set.map(r => r.company)), botCos = names(bot), myCos = names(me), both = [...botCos].filter(c => myCos.has(c)).length;
+  $("compareNote").textContent = "Compare the first two columns: same dates, so both had similar time to hear back";
+  $("compare").innerHTML = `<table class="cmp"><thead><tr><th></th>${cols.map(c => `<th scope="col">${c[0]}<div class="muted">${c[1]}</div></th>`).join("")}</tr></thead><tbody>`
+    + `<tr><th scope="row">Applied</th>${cols.map(c => `<td><b>${c[2].length}</b></td>`).join("")}</tr>`
+    + [["Heard back",r => r.status !== "none"],["OA",r => r.oa],["Interview",r => r.interview],["Offer",r => r.offer],["Skipped by you",r => r.quit]].map(([l,t]) => `<tr><th scope="row">${l}</th>${cols.map(c => `<td>${cell(c[2],t)}</td>`).join("")}</tr>`).join("")
+    + `</tbody></table><p class="muted" style="margin-top:12px">Instinct reached ${plural(botCos.size - both,"company").replace("companys","companies")} you never applied to yourself. You both applied to ${both}.</p>`;
+}
+
+function renderWeeks(rows){
+  const dated = rows.filter(r => r.applied);
+  if (!dated.length) return draw("weeks", '<p class="empty">No dated applications match.</p>');
+  const counts = new Map(), split = new Map();
+  for (const r of dated){ const k = +weekOf(r.applied); counts.set(k, (counts.get(k)||0)+1); if (r.by) split.set(k+r.by, (split.get(k+r.by)||0)+1); }
+  const weeks = [], last = Math.max(...counts.keys());
+  for (let d = new Date(Math.min(...counts.keys())); +d <= last; d = new Date(d.getFullYear(), d.getMonth(), d.getDate()+7)) weeks.push(d);
+
+  const W = $("weeks").clientWidth, H = 210, L = 36, B = 24, T = 16, max = Math.max(...counts.values());
+  const who = [["instinct","Instinct"],["me","You"],["unmarked","Not marked"]].filter(([k]) => dated.some(r => r.by === k));
+  const step = [1,2,5,10,20,25,50,100,200,500].find(s => max/s <= 4) || 1000, top = Math.ceil(max/step)*step;
+  const y = v => T + (H-T-B)*(1 - v/top), slot = (W-L)/weeks.length, bw = Math.max(1.5, Math.min(24, slot-2));
+  let s = "";
+  for (let v = 0; v <= top; v += step) s += `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  const every = Math.ceil(58/slot), peak = weeks.findIndex(d => counts.get(+d) === max);
+  weeks.forEach((d, i) => {
+    const v = counts.get(+d)||0, cx = L + slot*(i+.5), x = cx-bw/2, r = Math.min(4, bw/2, y(0)-y(v));
+    const parts = who.length ? who.map(([k]) => [k, split.get(+d+k)||0]).filter(p => p[1]) : v ? [["accent", v]] : [];
+    let base = 0;
+    parts.forEach(([k, n], j) => {               // 2px gap between parts, rounded top on the last one
+      const y0 = y(base) - (j && y(base)-y(base+n) > 4 ? 2 : 0), y1 = y(base += n), q = j === parts.length-1 ? Math.min(r, y0-y1) : 0;
+      s += `<path fill="var(--${k})" d="M${x},${y0}V${y1+q}q0,${-q} ${q},${-q}h${bw-2*q}q${q},0 ${q},${q}V${y0}z"/>`;
+    });
+    if (i === peak) s += `<text class="strong" x="${cx}" y="${y(v)-5}" text-anchor="middle">${v}</text>`;
+    if (i % every === 0 && cx + 20 <= W) s += `<text x="${Math.max(cx, L+16)}" y="${H-6}" text-anchor="middle">${MON[d.getMonth()]} ${d.getDate()}</text>`;
+    s += `<rect x="${L+slot*i}" y="${T}" width="${slot}" height="${H-T-B}" fill="transparent" data-tip="Week of ${fmt(d)}\n${plural(v,"application")}${who.length > 1 ? who.map(([k,l]) => `\n${l}: ${split.get(+d+k)||0}`).join("") : ""}"/>`;
+  });
+  draw("weeks", (who.length > 1 ? `<div class="legend" style="margin-bottom:0">${who.map(([k,l]) => `<span><i style="background:var(--${k})"></i>${l}</span>`).join("")}</div>` : "") + `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Applications per week, peak ${max}">${s}</svg>`
+    + smallTable(["Week of",...who.map(w => w[1]),"Total"], weeks.map(d => [fmt(d), ...who.map(w => split.get(+d+w[0])||0), counts.get(+d)||0])));
+}
+
+function renderRecent(rows){
+  const sorted = rows.slice().sort((a,b) => (b.applied||0) - (a.applied||0)), top = sorted.slice(0,20);
+  $("recentNote").textContent = rows.length ? `Showing ${top.length} of ${rows.length}, newest first` : "";
+  if (!top.length) return void ($("recent").innerHTML = '<p class="empty">No applications match. Clear the search or pick another company.</p>');
+  const refs = top.some(r => r.referral), bots = top.some(r => r.by);
+  $("recent").innerHTML = `<table><thead><tr><th>Company</th><th>Position</th><th>Applied</th>${refs?"<th>Referral</th>":""}${bots?"<th>Instinct</th>":""}<th>Stage</th></tr></thead><tbody>${top.map(r => {
+    const pos = esc(r.position || "Position not listed");
+    return `<tr><td class="company">${esc(r.company)}</td><td class="position">${/^https?:\/\//i.test(r.link) ? `<a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">${pos}</a>` : pos}</td><td class="date">${r.applied ? fmt(r.applied) : "No date"}</td>${refs?`<td class="referral">${esc(r.referral)}</td>`:""}${bots?`<td class="referral">${{instinct:"Yes",me:"No"}[r.by]||""}</td>`:""}<td class="st"><span class="stage"><i style="background:var(--${r.status})"></i>${r.label}</span>${r.detail?`<div class="muted">${r.detail}</div>`:""}</td></tr>`;
+  }).join("")}</tbody></table>`;
+}
+
+/* Sankey. Columns: Applied, OA, Interview, result. Each application takes one path. */
+const NODES = {
+  applied:[0,"Applied","accent"],
+  noOa:[1,"No OA","accent"], oa:[1,"OA","accent"], none:[1,"No reply","none"], rej1:[1,"Rejected","rejected"],
+  noInt:[2,"No interview","accent"], interview:[2,"Interview","accent"], wait2:[2,"Waiting","none"], skip2:[2,"Skipped OA","skipped"], rej2:[2,"Rejected","rejected"],
+  offer:[3,"Offer","offer"], skip3:[3,"Skipped interview","skipped"], wait3:[3,"Waiting","none"], rej3:[3,"Rejected","rejected"]
+};
+function pathOf(r){
+  const p = ["applied"], end = c => r.status === "rejected" ? "rej"+c : r.quit ? "skip"+c : "wait"+c;
+  if (r.oa) p.push("oa");
+  else if (r.interview || r.offer) p.push("noOa");
+  else return p.concat(r.status === "rejected" ? "rej1" : "none");
+  if (r.interview) p.push("interview");
+  else if (r.offer) p.push("noInt");
+  else return p.concat(end(2));
+  return p.concat(r.offer ? "offer" : end(3));
+}
+let moved = false;
+function renderSankey(rows){
+  const total = rows.length;
+  if (moved) rows = rows.filter(r => r.at >= 0);
+  $("flow-all").setAttribute("aria-pressed", !moved); $("flow-moved").setAttribute("aria-pressed", moved);
+  $("flowNote").textContent = rows.length ? moved ? `${rows.length} of ${plural(total,"application")} got an OA, interview or offer` : plural(total,"application") : "";
+  if (!rows.length) return draw("sankey", '<p class="empty">No applications to draw. Clear the search, pick another company, or switch to All.</p>');
+  const order = Object.keys(NODES), size = {}, links = new Map();
+  for (const r of rows){
+    const p = pathOf(r);
+    p.forEach((id, i) => { size[id] = (size[id]||0)+1; if (i){ const k = p[i-1]+">"+id; links.set(k, (links.get(k)||0)+1); } });
+  }
+  const W = $("sankey").clientWidth, small = W < 600, H = small ? 500 : 540, pad = small ? 40 : 44, nw = small ? 6 : 8, right = small ? 62 : 136, T = 18, B = 18;
+  const cols = [0,1,2,3].map(c => order.filter(id => size[id] && NODES[id][0] === c));
+  const scale = Math.min(...cols.filter(c => c.length).map(c => (H-T-B-pad*(c.length-1))/c.reduce((a,id)=>a+size[id],0)));
+  const pos = {};
+  cols.forEach((c, i) => { let y = T; for (const id of c){ pos[id] = {x:i*(W-right-nw)/3, y, h:size[id]*scale, out:0, in:0}; y += size[id]*scale + pad; } });
+  const list = [...links].map(([k,v]) => { const [a,b] = k.split(">"); return {a,b,v}; }).sort((m,n) => order.indexOf(m.a)-order.indexOf(n.a) || order.indexOf(m.b)-order.indexOf(n.b));
+  let s = "";
+  for (const {a,b,v} of list){
+    const A = pos[a], Z = pos[b], h = v*scale, x0 = A.x+nw, x1 = Z.x, y0 = A.y+A.out, y1 = Z.y+Z.in, m = (x0+x1)/2;
+    A.out += h; Z.in += h;
+    s += `<path fill="var(--${b==="offer"?"accent":NODES[b][2]})" opacity="${NODES[b][2]==="rejected"?.5:.32}" d="M${x0},${y0}C${m},${y0} ${m},${y1} ${x1},${y1}V${y1+h}C${m},${y1+h} ${m},${y0+h} ${x0},${y0+h}z" data-tip="${NODES[a][1]} → ${NODES[b][1]}: ${v}\n${pct(v,size[a])} of ${NODES[a][1]}"/>`;
+  }
+  let labels = "", bottom = 0;
+  for (const id in pos){
+    const p = pos[id], [,name,color] = NODES[id], x = p.x+nw+(small?5:8), y = p.y+p.h/2;
+    bottom = Math.max(bottom, p.y+p.h);
+    s += `<rect x="${p.x}" y="${p.y}" width="${nw}" height="${Math.max(p.h,2)}" rx="1" fill="var(--${color})" data-tip="${name}: ${size[id]}\n${pct(size[id],rows.length)} of ${moved ? "those that moved forward" : "all applications"}"/>`;
+    labels += `<text x="${x}" y="${y-3}" style="font-size:${small?12:14}px;pointer-events:none">${small ? name.replace(/^Skipped .*/,"Skipped") : name}</text><text class="strong" x="${x}" y="${y+13}" style="font-size:${small?13:15}px;pointer-events:none">${size[id]}</text>`;
+  }
+  const h = Math.ceil(bottom + B);
+  draw("sankey", `<svg viewBox="0 0 ${W} ${h}" height="${h}" role="img" aria-label="Flow of applications from applied through OA and interview to result. The table below has the numbers.">${s}${labels}</svg>`
+    + smallTable(["Step","Applications","Share"], list.map(l => [`${NODES[l.a][1]} → ${NODES[l.b][1]}`, l.v, pct(l.v,size[l.a])])));
+}
+
+/* ---------- Loading ---------- */
+function notice(html, error){ $("notices").insertAdjacentHTML("beforeend", `<div class="notice${error?" error":""}">${html}</div>`); }
+
+function show(grid, source, sample){
+  $("notices").innerHTML = "";
+  const {rows, warnings} = readRows(grid);
+  all = rows;
+  $("source").textContent = source;
+  if (sample) notice("<b>Demo with sample data.</b> Every company, date and result here is made up. Instinct is an AI agent that sends some of the applications automatically.");
+  if (warnings.length) notice(`Worth checking in the sheet:<ul>${warnings.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>`);
+  const counts = new Map(); for (const r of rows) counts.set(r.company, (counts.get(r.company)||0)+1);
+  $("company").innerHTML = '<option value="">All companies</option>' + [...counts].sort((a,b)=>a[0].localeCompare(b[0])).map(([c,n])=>`<option value="${esc(c)}">${esc(c)}${n>1?` (${n})`:""}</option>`).join("");
+  $("search").value = ""; by = "";
+  $("app").hidden = false;
+  render();
+}
+/* ---------- Private data: Google decides who can read the sheet ----------
+   Signing in gives this tab a read-only token that lasts about an hour. It is kept in memory only.
+   Google returns rows only if the signed-in account can already open the sheet. */
+const KEY = "internship-sheet";
+const saved = { get(){ try { return localStorage.getItem(KEY) || ""; } catch { return ""; } }, set(v){ try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch {} } };
+let sheetId = saved.get(), token = "", client = null;
+
+function showDemo(problem){
+  token = "";
+  show(sampleRows(), "Sample data", true);
+  $("signout").hidden = true; $("signin").hidden = !GOOGLE_CLIENT_ID;
+  if (problem) notice(esc(problem), true);
+}
+function signIn(){
+  if (!sheetId){ $("sheetForm").hidden = false; $("sheetLink").focus(); return; }
+  if (!window.google?.accounts?.oauth2) return showDemo("Google sign-in has not loaded. Check your connection or ad blocker and try again.");
+  client ??= google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: "https://www.googleapis.com/auth/spreadsheets.readonly",
+    callback: r => { if (r.error || !r.access_token) return showDemo("Sign-in was not completed."); token = r.access_token; loadSheet(); },
+    error_callback: () => showDemo("Sign-in was not completed.")
+  });
+  client.requestAccessToken({prompt:""});
+}
+async function loadSheet(){
+  $("source").textContent = "Loading your sheet";
+  let res;
+  try {
+    res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(`'${SHEET_TAB}'!A:I`)}`, {headers:{Authorization:"Bearer " + token}, cache:"no-store"});
+  } catch { return showDemo("Could not reach Google. Check your connection and sign in again."); }
+  if (res.status === 401) return showDemo("Your sign-in expired. Sign in again.");
+  if (res.status === 403 || res.status === 404){ sheetId = ""; saved.set(""); return showDemo("This Google account cannot open that sheet. Sign in again to use another account or link."); }
+  if (!res.ok) return showDemo(`Google could not read the "${SHEET_TAB}" tab (error ${res.status}).`);
+  try {
+    const data = await res.json();
+    show((data.values || []).map(r => r.map(v => String(v ?? "").trim())), "Live from your sheet, " + new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}));
+    $("signin").hidden = true; $("signout").hidden = false;
+  } catch (e) { showDemo(e.message); }
+}
+function load(){
+  showDemo();
+  if (!GOOGLE_CLIENT_ID) return;
+  const g = document.createElement("script");
+  g.src = "https://accounts.google.com/gsi/client"; g.async = true;
+  document.head.append(g);
+}
+
+/* ---------- Events ---------- */
+function setTab(t){ tab = t; location.hash = t; render(); }
+addEventListener("hashchange", () => { const t = location.hash === "#progress" ? "progress" : "overview"; if (t !== tab){ tab = t; $("app").hidden || render(); } });
+$("flow-all").onclick = () => { moved = false; render(); };
+$("flow-moved").onclick = () => { moved = true; render(); };
+for (const t of ["overview","progress"]){
+  $("tab-"+t).onclick = () => setTab(t);
+  $("tab-"+t).onkeydown = e => { if (/Arrow(Left|Right)/.test(e.key)){ const o = t === "overview" ? "progress" : "overview"; setTab(o); $("tab-"+o).focus(); } };
+}
+for (const b of document.querySelectorAll("#who button")) b.onclick = () => { by = b.dataset.by; render(); };
+$("company").onchange = render;
+$("search").oninput = render;
+$("signin").onclick = signIn;
+$("signout").onclick = () => { if (token) window.google?.accounts?.oauth2?.revoke(token, () => {}); sheetId = ""; saved.set(""); showDemo(); };
+$("sheetForm").onsubmit = e => {
+  e.preventDefault();
+  const id = /\/d\/([\w-]{20,})/.exec($("sheetLink").value)?.[1];
+  $("sheetLink").setCustomValidity(id ? "" : "That is not a Google Sheets link."); if (!id) return $("sheetLink").reportValidity();
+  sheetId = id; saved.set(id); $("sheetForm").hidden = true; $("sheetLink").value = ""; signIn();
+};
+$("sheetLink").oninput = () => $("sheetLink").setCustomValidity("");
+$("open").onclick = () => $("file").click();
+$("file").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  try { show(parseCSV(await f.text()), "From " + f.name); } catch (err) { showDemo(err.message); }
+};
+let width = innerWidth, timer;
+addEventListener("resize", () => { if (innerWidth === width) return; width = innerWidth; clearTimeout(timer); timer = setTimeout(() => $("app").hidden || render(), 100); });
+
+const tip = $("tip");
+function moveTip(e){
+  const el = e.target.closest?.("[data-tip]");
+  tip.hidden = !el; if (!el) return;
+  tip.textContent = el.dataset.tip;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(6, Math.min(e.clientX + 12, innerWidth - w - 6)) + "px";
+  tip.style.top = (e.clientY - h - 12 < 6 ? e.clientY + 16 : e.clientY - h - 12) + "px";
+}
+addEventListener("pointermove", moveTip); addEventListener("pointerdown", moveTip);
+addEventListener("scroll", () => tip.hidden = true, {passive:true});
+
+if (location.hash === "#progress") tab = "progress";
+load();
+</script>
+</body>
+</html>
